@@ -1,0 +1,86 @@
+// Adaptação didática revisada visualmente a partir das páginas impressas 8–12.
+// Os enunciados e a apresentação visual foram escritos para esta plataforma.
+export const lessons = [
+  {
+    id: 'contexto', page: 8, chapter: '1 · Working life', title: 'Pequenos gestos, grande impacto',
+    kicker: 'Contexto · leitura', duration: '8 min', color: 'coral',
+    intro: 'Antes de assistir à palestra, conheça a trajetória de Mark Bezos e a ideia que orienta esta unidade.',
+    feature: 'story',
+    activities: [
+      { id: 'p8-career', type: 'text', number: '01', tag: 'Compreensão', title: 'Uma trajetória em três etapas', prompt: 'Em inglês, explique o trabalho anterior de Mark e suas duas atividades atuais.', hint: 'Use past simple para o trabalho anterior e present simple para os atuais.' },
+      { id: 'p8-respect', type: 'choice', number: '02', tag: 'Compreensão', title: 'Como os bombeiros são vistos?', prompt: 'Segundo o texto de apoio, qual é a percepção comum sobre a profissão nos Estados Unidos?', options: ['É uma profissão muito respeitada.', 'É um trabalho pouco conhecido.', 'É apenas uma atividade voluntária.'], answer: 0 },
+      { id: 'p8-motivation', type: 'text', number: '03', tag: 'Reflexão', title: 'O que motiva Mark?', prompt: 'Resuma em inglês o que Mark observa nas pessoas e por que isso o inspira.', hint: 'Comece com “He is inspired by…”' },
+    ],
+  },
+  {
+    id: 'vocabulario', page: 9, chapter: '1 · Working life', title: 'Palavras para falar de ajuda',
+    kicker: 'Vocabulário · escuta', duration: '10 min', color: 'gold',
+    intro: 'Explore sete expressões da unidade e treine uma estratégia para acompanhar a fala natural.',
+    feature: 'words',
+    activities: [
+      { id: 'p9-match', type: 'match', number: '04', tag: 'Associe', title: 'Ligue cada termo ao significado', prompt: 'Escolha uma definição para cada expressão.', pairs: [
+        ['vocation', 'uma carreira que combina com seus objetivos de vida'],
+        ['jealous', 'sentir inveja de algo que outra pessoa tem'],
+        ['homeowner', 'pessoa proprietária da casa onde mora'],
+        ['soup kitchen', 'local que oferece refeições gratuitas a quem precisa'],
+        ['witness', 'pessoa que presencia um acontecimento'],
+        ['in flames', 'em chamas'],
+        ['volunteer', 'pessoa que trabalha sem receber pagamento'],
+      ] },
+      { id: 'p9-listen', type: 'text', number: '05', tag: 'Escuta · com professor', title: 'Ouça o que ganha destaque', prompt: 'Durante a fala, anote palavras que você ouvir repetidas ou enfatizadas. Que pistas elas dão sobre a mensagem?', hint: 'Não é preciso entender todas as palavras. Ouça as mais fortes e as que voltam.' },
+      { id: 'p9-predict', type: 'text', number: '06', tag: 'Estratégia de escuta', title: 'Faça uma previsão', prompt: 'Antes de ouvir a frase sobre atos de generosidade, quais palavras você espera que recebam ênfase ou se repitam? Depois compare com o áudio.', hint: 'Preste atenção à oposição entre grande escala e ações individuais.' },
+    ],
+  },
+  {
+    id: 'historia', page: 10, chapter: '1.1 · TED Talk', title: 'A história do bombeiro voluntário',
+    kicker: 'Vídeo · compreensão', duration: '12 min', color: 'blue',
+    intro: 'Acompanhe o início da palestra e identifique o contraste entre uma ação grande e uma aparentemente pequena.',
+    feature: 'timeline',
+    activities: [
+      { id: 'p10-lesson', type: 'choice', number: '07', tag: 'Ideia central', title: 'Qual é a lição da história?', prompt: 'Escolha a mensagem que melhor representa a palestra.', options: ['Ajude apenas as pessoas mais próximas.', 'Um gesto pequeno pode ter tanto valor quanto um grande.', 'Espere ter sucesso profissional antes de ajudar.'], answer: 1 },
+      { id: 'p10-example', type: 'text', number: '08', tag: 'Explique', title: 'Um exemplo concreto', prompt: 'Qual situação Mark usa para mostrar essa ideia? Conte a cena com suas palavras em inglês.', hint: 'Pense no que aconteceu na casa e no pedido feito pelo capitão.' },
+      { id: 'p10-role', type: 'choice', number: '09', tag: 'Vídeo · com professor', title: 'O papel de Mark', prompt: 'Na sua cidade, Mark atua como bombeiro...', options: ['profissional', 'voluntário'], answer: 1 },
+      { id: 'p10-order', type: 'choice', number: '10', tag: 'Vídeo · com professor', title: 'Chegada ao incêndio', prompt: 'Ao chegar ao seu primeiro incêndio, Mark era o...', options: ['primeiro voluntário no local', 'segundo voluntário no local'], answer: 1 },
+      { id: 'p10-scene', type: 'text', number: '11', tag: 'Vídeo · com professor', title: 'Reconstrua a cena', prompt: 'Quem conversava com o capitão quando Mark o encontrou? Era dia ou noite? Como estava o tempo?', hint: 'Anote as três informações enquanto assiste ao trecho inicial.' },
+    ],
+  },
+  {
+    id: 'mensagem', page: 11, chapter: '1.1 · TED Talk', title: 'Da história à sua apresentação',
+    kicker: 'Pensamento crítico · fala', duration: '18 min', color: 'violet',
+    intro: 'Use a segunda parte da palestra para praticar compreensão, avaliar a mensagem e preparar sua fala.',
+    feature: 'quote',
+    activities: [
+      { id: 'p11-sequence', type: 'cloze', number: '12', tag: 'Vídeo · com professor', title: 'Complete a sequência', prompt: 'Preencha com uma palavra em inglês em cada linha, após assistir ao trecho central.', lines: [
+        'O outro voluntário entrou para salvar um(a) ___.',
+        'Mark sentiu-se ___ ao pensar na tarefa do colega.',
+        'O capitão pediu que Mark trouxesse os ___.',
+        'Ele entregou o objeto à ___.',
+        'Na carta, ela agradeceu especialmente por seus ___.',
+      ] },
+      { id: 'p11-dontwait', type: 'choice', number: '13', tag: 'Mensagem', title: 'Duas palavras para guardar', prompt: 'Qual é a mensagem final de Mark?', options: ['Don’t wait', 'Work harder', 'Think big'], answer: 0 },
+      { id: 'p11-last', type: 'text', number: '14', tag: 'Compreensão', title: 'O sentido da mensagem', prompt: 'O que Mark aprendeu sobre atos de bondade? O que significa “Don’t wait”? Dê um exemplo de ajuda que qualquer pessoa possa oferecer.', hint: 'Responda em inglês com frases curtas.' },
+      { id: 'p11-community', type: 'text', number: '15', tag: 'Conversa', title: 'E na sua comunidade?', prompt: 'Escreva duas formas concretas de ajudar pessoas na sua comunidade. Compartilhe uma ideia com um colega.', hint: 'Você pode começar com “We could…”' },
+      { id: 'p11-delivery', type: 'choice', number: '16', tag: 'Pensamento crítico', title: 'Como ele transmite a ideia?', prompt: 'Qual recurso dá força à mensagem de Mark?', options: ['Uma história simples do cotidiano', 'Uma coleção de gráficos', 'Uma sequência de fotos'], answer: 0 },
+      { id: 'p11-own', type: 'text', number: '17', tag: 'Produção pessoal', title: 'Frases sobre você', prompt: 'Complete em inglês: “There’s a pretty good chance that next year I will…”; “I’m pretty much done with…”; “The three things that matter most to me are…”.', hint: 'Escreva três frases. Você pode compartilhá-las na aula.' },
+      { id: 'p11-comment', type: 'text', number: '18', tag: 'Opinião', title: 'O olhar de outra pessoa', prompt: 'Uma espectadora gostou da história curta e cotidiana, e do valor de um presente pequeno. O que ela aprecia na forma da palestra? Você concorda? Por quê?', hint: 'Compare o conteúdo da mensagem com a forma de apresentá-la.' },
+      { id: 'p11-speaker', type: 'text', number: '19', tag: 'Fala em público', title: 'O que prende a atenção?', prompt: 'Para você, qual qualidade importa mais em quem apresenta: confiança, conhecimento, humor ou sinceridade? Explique em inglês.', hint: 'Observe depois como Mark se comunica com a plateia.' },
+      { id: 'p11-presentation', type: 'text', number: '20', tag: 'Fala · 2 minutos', title: 'Prepare sua miniapresentação', prompt: 'Faça notas sobre seu trabalho ou seus estudos: o que você faz, algo que surpreende as pessoas e uma parte que você gosta ou não gosta. Depois apresente em voz alta.', hint: 'Use suas próprias palavras, fale de algo que conhece e movimente-se naturalmente.' },
+    ],
+  },
+  {
+    id: 'trabalho', page: 12, chapter: '1.2 · What makes a good job?', title: 'O que faz um bom trabalho?',
+    kicker: 'Infográfico · gramática', duration: '15 min', color: 'teal',
+    intro: 'Conheça a terapia ocupacional e use o present simple para falar de rotinas profissionais.',
+    feature: 'career',
+    activities: [
+      { id: 'p12-rank', type: 'rank', number: '21', tag: 'Prioridades', title: 'Ordene o que importa para você', prompt: 'Arraste ou use as setas para colocar os critérios do mais ao menos importante.', items: ['Bom salário', 'Respeito das outras pessoas', 'Segurança no emprego', 'Pouco estresse', 'Boa formação', 'Satisfação em ajudar pessoas', 'Desafio mental ou físico'] },
+      { id: 'p12-role', type: 'text', number: '22', tag: 'Leia os dados', title: 'Explique a profissão', prompt: 'Em inglês, descreva duas tarefas de uma terapeuta ocupacional e dois lugares onde ela pode atender.', hint: 'Use “She helps…” e “She works…”' },
+      { id: 'p12-listen', type: 'text', number: '23', tag: 'Áudio · com professor', title: 'A voz da profissional', prompt: 'Ao ouvir a entrevista, anote o que ela considera satisfatório e o que é mais rotineiro no trabalho.', hint: 'Inclua também sua opinião: você gostaria dessa profissão? Por quê?' },
+      { id: 'p12-grammar', type: 'choice', number: '24', tag: 'Present simple', title: 'Rotina ou situação temporária?', prompt: '“I work as an occupational therapist.” A frase descreve normalmente...', options: ['uma situação habitual ou permanente', 'uma ação que acontece só agora'], answer: 0 },
+      { id: 'p12-third', type: 'choice', number: '25', tag: 'Present simple', title: 'A terceira pessoa', prompt: 'Qual frase está correta no present simple?', options: ['The patient come to the clinic.', 'The patient comes to the clinic.', 'The patient coming to the clinic.'], answer: 1 },
+      { id: 'p12-aux', type: 'choice', number: '26', tag: 'Present simple', title: 'Perguntas com he / she / it', prompt: 'Qual auxiliar inicia uma pergunta no present simple com “she”?', options: ['Do', 'Does', 'Is'], answer: 1 },
+      { id: 'p12-who', type: 'choice', number: '27', tag: 'Present simple', title: 'Quando “who” é o sujeito', prompt: 'Qual pergunta sobre a pessoa que chega à clínica dispensa “do” ou “does”?', options: ['Who comes to the clinic?', 'Who does come to the clinic?'], answer: 0 },
+      { id: 'p12-grammar-own', type: 'text', number: '28', tag: 'Pratique', title: 'Fale sobre a sua rotina', prompt: 'Escreva duas frases afirmativas, uma negativa e uma pergunta sobre trabalho ou estudos usando present simple.', hint: 'Exemplo de estrutura: “I study…”, “I don’t…”, “Do you…?”' },
+    ],
+  },
+];
