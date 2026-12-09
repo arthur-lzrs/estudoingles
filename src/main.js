@@ -1,19 +1,42 @@
 import './style.css';
 import { pages } from './content.js';
+import { STORAGE_KEY, RECOVERY_KEY, normalizeProgress, reviewParts, backupPayload } from './progress.js';
 
-const KEY = 'stiebler-faithful-v1';
 const app = document.querySelector('#app');
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const imageUrl = name => `${import.meta.env.BASE_URL}images/${name}`;
 let stored;
-try { stored = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { stored = {}; }
-const state = { page: pages.some(page => page.page === stored.page) ? stored.page : 8, answers: stored.answers || {} };
+try { stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch { stored = {}; }
+const state = normalizeProgress(stored, pages.map(page => page.page));
 let markTool = 'repeat';
+let reviewMode = false;
 
 function save() {
-  localStorage.setItem(KEY, JSON.stringify(state));
   const status = document.querySelector('#save-status');
-  if (status) status.textContent = 'Saved in this browser';
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    if (status) status.textContent = 'Saved in this browser';
+  } catch {
+    if (status) status.textContent = 'Storage unavailable — export a backup now';
+  }
+}
+
+function saveRecovery() {
+  try { localStorage.setItem(RECOVERY_KEY, JSON.stringify(backupPayload(state))); return true; }
+  catch { return false; }
+}
+function hasRecovery() {
+  try { return Boolean(localStorage.getItem(RECOVERY_KEY)); } catch { return false; }
+}
+
+function downloadBackup(payload = backupPayload(state), prefix = 'stiebler-backup') {
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${prefix}-${new Date().toISOString().slice(0, 10)}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 const exerciseId = (page, block) => `p${page}-ex${block.number}`;
@@ -45,6 +68,33 @@ function textResponse(id, label, value = '') {
   return `<label class="response-label" for="${esc(id)}">${esc(label)}</label><textarea id="${esc(id)}" data-answer="${esc(id)}" placeholder="Write here…">${esc(value)}</textarea>`;
 }
 
+function reviewAnswer(block, original, key) {
+  if (original == null) return 'No answer recorded';
+  if (block.mode === 'choice') return block.options.find(item => item.label === original)?.text || original;
+  if (block.mode === 'matching') {
+    const letter = original[key];
+    return letter ? `${letter} · ${block.definitions.find(item => item.label === letter)?.text || ''}` : 'No answer recorded';
+  }
+  if (block.mode === 'paired-choice') return original[key] == null ? 'No answer recorded' : block.questions.find(item => item.label === key)?.options[Number(original[key])] || 'No answer recorded';
+  if (block.mode === 'word-mark') {
+    const sentence = block.questions.find(item => item.label === key);
+    const marked = sentence.text.split(/(\s+)/).flatMap((token, index) => (original[`${key}:${index}`] || []).map(mark => `${token} (${mark === 'repeat' ? 'underlined' : 'circled'})`));
+    return marked.join(', ') || 'No words marked';
+  }
+  if (block.mode === 'rank') return original.map((letter, index) => `${index + 1}. ${letter} ${block.items.find(item => item.label === letter)?.text || ''}`).join(' · ');
+  return String((block.questions ? original[key] : original) || 'No answer recorded');
+}
+
+function renderReview(id, block) {
+  if (!reviewMode) return '';
+  const review = state.reviews[id];
+  if (!review) return `<div class="review-intro"><p>Save a copy of your answers to check them in class. Your answers will remain unchanged.</p><button data-action="start-review" data-id="${id}">Start checking</button></div>`;
+  return `<section class="review-panel"><h3>Checking</h3><p class="review-hint">Original answers saved ${esc(new Date(review.startedAt).toLocaleDateString('en-GB'))}. Mark each part manually after discussing it in class.</p>${reviewParts(block).map(part => {
+    const verdict = review.verdicts?.[part.key] || '';
+    return `<div class="review-item"><div class="review-label">${esc(part.label)}</div><div class="review-original"><strong>Original answer</strong><span>${esc(reviewAnswer(block, review.original, part.key))}</span></div><div class="review-actions"><button data-action="verdict" data-id="${id}" data-key="${part.key}" data-value="correct" class="${verdict === 'correct' ? 'correct selected' : ''}" aria-pressed="${verdict === 'correct'}">✓ Correct</button><button data-action="verdict" data-id="${id}" data-key="${part.key}" data-value="incorrect" class="${verdict === 'incorrect' ? 'incorrect selected' : ''}" aria-pressed="${verdict === 'incorrect'}">✕ Incorrect</button><button data-action="verdict" data-id="${id}" data-key="${part.key}" data-value="" aria-label="Clear check for ${esc(part.label)}">Clear</button></div><label class="response-label">Correction / class notes<textarea data-review-note="${id}" data-key="${part.key}" placeholder="Write what you learned…">${esc(review.notes?.[part.key] || '')}</textarea></label></div>`;
+  }).join('')}</section>`;
+}
+
 function renderExercise(page, block) {
   const id = exerciseId(page, block);
   const current = answer(id);
@@ -72,7 +122,9 @@ function renderExercise(page, block) {
   }
   const grammar = block.grammar ? `<div class="source-box"><h4>${esc(block.grammar.heading)}</h4>${block.grammar.sentences.map((sentence, index) => `<p><em>${highlighted(sentence, block.grammar.bold?.[index])}</em></p>`).join('')}</div>` : '';
   const support = block.support ? `<div class="source-box comment"><h4>${esc(block.support.heading)}</h4><p>${esc(block.support.text)}</p><small>${esc(block.support.note)}</small></div>` : '';
-  return `<article class="activity" id="${id}"><div class="activity-top"><span class="activity-number">${esc(block.number)}</span>${block.media ? `<span class="media-tag">◧ ${esc(block.media)}</span>` : ''}<span class="completion ${completed(page, block) ? 'done' : ''}">${completed(page, block) ? '✓ Answered' : 'To do'}</span></div><p class="instruction">${esc(block.instruction)}</p>${block.quote ? `<blockquote>${esc(block.quote)}</blockquote>` : ''}${grammar}${interaction}${support}${block.note ? `<p class="source-note">${esc(block.note)}</p>` : ''}</article>`;
+  const reviewed = state.reviews[id];
+  const judged = reviewed ? reviewParts(block).filter(part => reviewed.verdicts?.[part.key]).length : 0;
+  return `<article class="activity" id="${id}"><div class="activity-top"><span class="activity-number">${esc(block.number)}</span>${block.media ? `<span class="media-tag">◧ ${esc(block.media)}</span>` : ''}<span class="completion ${completed(page, block) ? 'done' : ''}">${completed(page, block) ? '✓ Answered' : 'To do'}${reviewed ? ` · Checked ${judged}/${reviewParts(block).length}` : ''}</span><button class="reset-exercise" data-action="reset-exercise" data-id="${id}" aria-label="Reset exercise ${esc(block.number)}">Reset</button></div><p class="instruction">${esc(block.instruction)}</p>${block.quote ? `<blockquote>${esc(block.quote)}</blockquote>` : ''}${grammar}<fieldset class="response-area" ${reviewMode ? 'disabled' : ''}>${interaction}</fieldset>${support}${block.note ? `<p class="source-note">${esc(block.note)}</p>` : ''}${renderReview(id, block)}</article>`;
 }
 
 function renderBlock(page, block) {
@@ -89,7 +141,7 @@ function render() {
   const index = pages.indexOf(currentPage);
   const exercises = pages.flatMap(page => page.blocks.filter(block => block.type === 'exercise').map(block => [page.page, block]));
   const count = exercises.filter(([page, block]) => completed(page, block)).length;
-  app.innerHTML = `<div class="shell"><aside class="sidebar"><div class="brand"><span class="brand-glyph">S<span>.</span></span><span><strong>STIEBLER</strong><small>English Studio</small></span></div><div class="side-section"><span class="side-label">UNIT 1</span><h2>Working life</h2><p>Faithful digital edition · pages 8–12</p></div><div class="progress-card"><div><span>Your progress</span><strong>${count}/${exercises.length}</strong></div><div class="progress-track"><span style="width:${Math.round(count / exercises.length * 100)}%"></span></div><small>Exercises answered</small></div><nav class="lesson-nav" aria-label="Book pages"><span class="side-label">PAGES</span>${pages.map(page => `<button data-action="page" data-page="${page.page}" class="lesson-link ${page.page === state.page ? 'active' : ''}" ${page.page === state.page ? 'aria-current="page"' : ''}><span class="nav-count">${page.page}</span><span><strong>${esc(page.title)}</strong><small>${page.blocks.filter(block => block.type === 'exercise' && completed(page.page, block)).length}/${page.blocks.filter(block => block.type === 'exercise').length} answered</small></span></button>`).join('')}</nav><div class="side-footer"><button data-action="export" class="side-control">↓ Export answers</button><button data-action="import" class="side-control">↑ Import answers</button><input id="import-file" type="file" accept="application/json,.json" hidden><small>Your answers stay in this browser. Export a backup to use them on another device.</small></div></aside><main class="main"><header class="topbar"><button class="mobile-menu" data-action="menu" aria-label="Open pages">☰</button><span>STIEBLER <b>/</b> UNIT 1</span><span id="save-status">Saved in this browser</span></header><div class="lesson-wrap"><div class="lesson-heading"><div><span class="eyebrow">STIEBLER / UNIT 1</span><h1>Page ${currentPage.page}</h1></div></div><div class="book-content">${currentPage.blocks.map(block => renderBlock(currentPage.page, block)).join('')}</div><div class="lesson-bottom"><button data-action="previous" ${index === 0 ? 'disabled' : ''}>← Previous page</button><button data-action="next" ${index === pages.length - 1 ? 'disabled' : ''}>Next page →</button></div><footer>Text follows the scanned source. Layout and response controls have been adapted for study. Original images are cropped from the scanned copy.</footer></div></main></div><dialog id="image-dialog"><button data-action="close-image" class="dialog-close" aria-label="Close image">×</button><img alt="Enlarged original image"></dialog>`;
+  app.innerHTML = `<div class="shell"><aside class="sidebar"><div class="brand"><span class="brand-glyph">S<span>.</span></span><span><strong>STIEBLER</strong><small>English Studio</small></span></div><div class="side-section"><span class="side-label">UNIT 1</span><h2>Working life</h2><p>Faithful digital edition · pages 8–12</p></div><div class="progress-card"><div><span>Your progress</span><strong>${count}/${exercises.length}</strong></div><div class="progress-track"><span style="width:${Math.round(count / exercises.length * 100)}%"></span></div><small>Exercises answered</small></div><nav class="lesson-nav" aria-label="Book pages"><span class="side-label">PAGES</span>${pages.map(page => `<button data-action="page" data-page="${page.page}" class="lesson-link ${page.page === state.page ? 'active' : ''}" ${page.page === state.page ? 'aria-current="page"' : ''}><span class="nav-count">${page.page}</span><span><strong>${esc(page.title)}</strong><small>${page.blocks.filter(block => block.type === 'exercise' && completed(page.page, block)).length}/${page.blocks.filter(block => block.type === 'exercise').length} answered</small></span></button>`).join('')}</nav><div class="side-footer"><button data-action="review-mode" class="side-control review-toggle ${reviewMode ? 'active' : ''}" aria-pressed="${reviewMode}">✓ ${reviewMode ? 'Leave checking mode' : 'Checking mode'}</button><button data-action="export" class="side-control">↓ Download backup</button><button data-action="import" class="side-control">↑ Restore from file</button><button data-action="restore-recent" class="side-control" ${hasRecovery() ? '' : 'disabled'}>↶ Undo last reset / import</button><input id="import-file" type="file" accept="application/json,.json" hidden><small>Progress stays on this computer. Download a backup file regularly; browser data can be cleared.</small></div></aside><main class="main"><header class="topbar"><button class="mobile-menu" data-action="menu" aria-label="Open pages">☰</button><span>STIEBLER <b>/</b> UNIT 1</span><span id="save-status">Saved in this browser</span></header><div class="lesson-wrap"><div class="lesson-heading"><div><span class="eyebrow">STIEBLER / UNIT 1</span><h1>Page ${currentPage.page}</h1></div></div><div class="book-content">${currentPage.blocks.map(block => renderBlock(currentPage.page, block)).join('')}</div><div class="lesson-bottom"><button data-action="previous" ${index === 0 ? 'disabled' : ''}>← Previous page</button><button data-action="next" ${index === pages.length - 1 ? 'disabled' : ''}>Next page →</button></div><footer>Text follows the scanned source. Layout and response controls have been adapted for study. Original images are cropped from the scanned copy.</footer></div></main></div><dialog id="image-dialog"><button data-action="close-image" class="dialog-close" aria-label="Close image">×</button><img alt="Enlarged original image"></dialog>`;
   document.title = `Page ${currentPage.page} · ${currentPage.title} · Stiebler`;
 }
 
@@ -111,6 +163,25 @@ app.addEventListener('click', event => {
     state.page = action === 'page' ? Number(button.dataset.page) : pages[index + (action === 'next' ? 1 : -1)].page;
     save(); render(); window.scrollTo(0, 0);
   } else if (action === 'menu') document.querySelector('.sidebar').classList.toggle('open');
+  else if (action === 'review-mode') { reviewMode = !reviewMode; render(); }
+  else if (action === 'start-review') {
+    state.reviews[id] = { startedAt: new Date().toISOString(), original: structuredClone(answer(id) ?? null), verdicts: {}, notes: {} };
+    save(); render(); document.getElementById(id)?.scrollIntoView({ block: 'start' });
+  }
+  else if (action === 'verdict') {
+    const review = state.reviews[id];
+    if (!review) return;
+    const key = button.dataset.key;
+    if (button.dataset.value) review.verdicts[key] = button.dataset.value;
+    else delete review.verdicts[key];
+    save(); render(); document.getElementById(id)?.scrollIntoView({ block: 'start' });
+  }
+  else if (action === 'reset-exercise') {
+    if (!Object.hasOwn(state.answers, id) && !Object.hasOwn(state.reviews, id)) return;
+    if (!window.confirm('Reset this exercise? Its answers and checking notes will be removed. You can undo the last reset from the sidebar.')) return;
+    if (!saveRecovery()) { alert('Could not create a recovery copy. Download a backup before resetting.'); return; }
+    delete state.answers[id]; delete state.reviews[id]; save(); render(); document.getElementById(id)?.scrollIntoView({ block: 'start' });
+  }
   else if (action === 'choice') { setAnswer(id, button.dataset.value); render(); document.getElementById(id)?.scrollIntoView({ block: 'center' }); }
   else if (action === 'pair') { setPart(id, button.dataset.key, button.dataset.value); render(); document.getElementById(id)?.scrollIntoView({ block: 'center' }); }
   else if (action === 'mark-tool') { markTool = button.dataset.value; render(); document.getElementById(id)?.scrollIntoView({ block: 'center' }); }
@@ -118,8 +189,18 @@ app.addEventListener('click', event => {
   else if (action === 'up' || action === 'down') { const from = Number(button.dataset.index); move(id, from, from + (action === 'up' ? -1 : 1)); }
   else if (action === 'image') { const dialog = document.querySelector('#image-dialog'); dialog.querySelector('img').src = imageUrl(button.dataset.src); dialog.showModal(); }
   else if (action === 'close-image') document.querySelector('#image-dialog').close();
-  else if (action === 'export') { const blob = new Blob([JSON.stringify({ version: 1, ...state }, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = 'stiebler-book-answers.json'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
+  else if (action === 'export') downloadBackup();
   else if (action === 'import') document.querySelector('#import-file').click();
+  else if (action === 'restore-recent') {
+    try {
+      const previous = JSON.parse(localStorage.getItem(RECOVERY_KEY));
+      if (!previous?.answers || !previous?.reviews) throw new Error('Missing recovery data');
+      if (!window.confirm('Restore the state from before the last reset or import? Your current state will be saved as the new undo copy.')) return;
+      saveRecovery();
+      const restored = normalizeProgress(previous, pages.map(page => page.page));
+      Object.assign(state, restored); save(); render();
+    } catch { alert('No usable recovery copy was found. Restore from a downloaded backup file.'); }
+  }
 });
 
 app.addEventListener('input', event => {
@@ -129,6 +210,7 @@ app.addEventListener('input', event => {
     if (part) setPart(id, part, element.value); else setAnswer(id, element.value);
   }
   if (element.dataset.cloze) setPart(element.dataset.cloze, element.dataset.key, element.value);
+  if (element.dataset.reviewNote) { state.reviews[element.dataset.reviewNote].notes[element.dataset.key] = element.value; save(); }
 });
 app.addEventListener('change', async event => {
   const element = event.target;
@@ -136,8 +218,11 @@ app.addEventListener('change', async event => {
   if (element.id === 'import-file' && element.files?.[0]) {
     try {
       const file = JSON.parse(await element.files[0].text());
-      if (file.version !== 1 || !pages.some(page => page.page === file.page) || !file.answers || typeof file.answers !== 'object') throw new Error('Invalid backup');
-      state.page = file.page; state.answers = file.answers; save(); render(); alert('Answers imported.');
+      if (![1, 2].includes(file.version) || !file.answers || typeof file.answers !== 'object' || Array.isArray(file.answers)) throw new Error('Invalid backup');
+      if (!window.confirm('Restore this backup? Current answers will be replaced, with an undo copy kept in this browser.')) return;
+      if (!saveRecovery()) { alert('Could not create a recovery copy. Download a backup before importing.'); return; }
+      Object.assign(state, normalizeProgress(file, pages.map(page => page.page)));
+      save(); render(); alert('Backup restored.');
     } catch { alert('This answer file could not be imported.'); }
   }
 });

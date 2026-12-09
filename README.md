@@ -13,9 +13,19 @@ As páginas 8–12 estão distribuídas nas folhas 6–8 do PDF. Os recortes em 
 - 23 exercícios na mesma sequência das cinco páginas impressas, com escrita, seleção, associação, lacunas e ordenação.
 - Fotos e infográfico recortados do escaneamento original; clique em uma imagem para ampliá-la.
 - Respostas salvas no navegador e exportáveis/importáveis em JSON.
+- Reset individual de cada exercício, com recuperação da última operação de reset ou importação.
+- Modo de conferência manual: congela uma cópia da resposta original, permite marcar cada parte como correta ou incorreta e guardar notas da correção.
 - Layout adaptado a computador e celular.
 
 Os áudios e vídeos pedidos pelo livro não estão hospedados no site. Para essas atividades, use o material da aula. A versão anterior, que continha exercícios adaptados, usava outro espaço de armazenamento local; suas respostas não são apagadas por esta versão.
+
+## Progresso e cópias de segurança
+
+Cada computador guarda as respostas separadamente no navegador, sob a mesma chave usada pela versão anterior (`stiebler-faithful-v1`). Atualizações do site não apagam esse armazenamento. Ficar sem acessar também não define um prazo de expiração. Limpar os dados do site, usar navegação privada ou perder o computador pode apagá-lo.
+
+Use **Download backup** para guardar um arquivo JSON em local seguro, especialmente após uma aula. **Restore from file** recupera respostas e conferências desse arquivo. Antes de um reset ou importação, a plataforma guarda uma cópia local para o botão **Undo last reset / import**. Essa cópia também desaparece se os dados do site forem apagados. O arquivo baixado é o mecanismo de recuperação fora do navegador. Cada pessoa deve manter seus próprios arquivos de backup; não há conta nem sincronização entre computadores.
+
+No **Checking mode**, clique em **Start checking** no exercício. A plataforma preserva uma cópia da tentativa original e bloqueia a edição das respostas enquanto o modo estiver aberto. Marque cada questão ou parte como correta/incorreta e escreva a correção discutida na aula. Não há gabarito automático; exercícios subjetivos são conferidos como um todo. O reset apaga a resposta e a conferência daquele exercício, com possibilidade de desfazer a última operação.
 
 ## Executar localmente
 
