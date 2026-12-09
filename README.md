@@ -1,34 +1,44 @@
 # Stiebler English Studio
 
-Protótipo de plataforma de estudo digital, inspirado nas **páginas impressas 8–12** da unidade 1 de *Keynote Intermediate Student's Book*. São as cinco primeiras páginas com atividades: o início do PDF contém capa e sumário.
+Plataforma de estudo digital baseada nas páginas impressas **8–12** de *Keynote Intermediate Student's Book*. O texto exibido vem de uma transcrição manual dessas páginas. Exercícios, títulos, alternativas e textos de apoio seguem a ordem do livro. A apresentação visual e os campos de resposta são próprios da plataforma.
 
-O conteúdo foi revisado visualmente no escaneamento e reescrito para uma experiência digital. A plataforma não mostra o PDF, não faz OCR no navegador e não publica fotografias ou páginas da editora. O escaneamento original permanece apenas no dispositivo local.
+## Regra de conteúdo
 
-Toda a interface de estudo, incluindo instruções, definições, alternativas e mensagens de feedback, está em inglês.
+O livro escaneado é a fonte de verdade. Não traduzir, resumir, parafrasear, corrigir ou acrescentar conteúdo do livro em `src/content.js`. Toda alteração nesse arquivo precisa ser conferida na imagem da página correspondente, inclusive pontuação e ordem. Veja [AGENTS.md](AGENTS.md).
 
-## O que funciona
+As páginas 8–12 estão distribuídas nas folhas 6–8 do PDF. Os recortes em `public/images/` vieram dessas folhas. O PDF completo e as renderizações das páginas não são enviados ao Git.
 
-- Cinco lições e 28 atividades: múltipla escolha, associação de palavras, lacunas, ordenação e escrita livre.
-- Correção imediata onde há resposta objetiva e revisão livre para áudio, vídeo e produção pessoal.
-- Progresso e respostas salvos automaticamente no `localStorage` do navegador.
-- Exportação e importação de respostas em JSON para trocar de dispositivo.
-- Layout responsivo para computador e celular.
+## Funcionalidades
 
-Atividades ligadas à palestra e à entrevista são marcadas como dependentes do vídeo/áudio da aula. A plataforma não contém esses arquivos nem inventa uma avaliação automática da produção oral ou das respostas abertas.
+- 23 exercícios na mesma sequência das cinco páginas impressas, com escrita, seleção, associação, lacunas e ordenação.
+- Fotos e infográfico recortados do escaneamento original; clique em uma imagem para ampliá-la.
+- Respostas salvas no navegador e exportáveis/importáveis em JSON.
+- Layout adaptado a computador e celular.
 
-## Desenvolvimento
+Os áudios e vídeos pedidos pelo livro não estão hospedados no site. Para essas atividades, use o material da aula. A versão anterior, que continha exercícios adaptados, usava outro espaço de armazenamento local; suas respostas não são apagadas por esta versão.
 
-Requer Node.js 22 ou posterior.
+## Executar localmente
+
+Requer Node.js 22 ou mais recente.
 
 ```bash
 npm ci
 npm run dev
 ```
 
-O projeto usa Vite e JavaScript sem backend. A lista de lições fica em [`src/content.js`](src/content.js); os componentes e a persistência, em [`src/main.js`](src/main.js). Para adicionar outra página do livro, crie uma nova entrada no array `lessons` e revise manualmente os dados do escaneamento antes de publicar.
+O site usa Vite e JavaScript, sem servidor. O conteúdo está em `src/content.js`; a interface e a persistência estão em `src/main.js`.
+
+### Refazer os recortes
+
+Com Python, Pillow e Poppler (`pdftoppm`) instalados:
+
+```bash
+python -m pip install -r scripts/requirements.txt
+python scripts/extract_images.py "Keynote Intermediate Student's Book_2015 -181p.pdf"
+```
+
+O script documenta as folhas e coordenadas dos recortes. As páginas renderizadas ficam em `.work/`, ignorada pelo Git.
 
 ## Publicação
 
-O workflow em `.github/workflows/pages.yml` compila e publica a branch `main` no GitHub Pages. URL: <https://arthur-lzrs.github.io/estudoingles/>.
-
-O repositório ignora `*.pdf` e `.work/`. Não faça commit do livro original, das imagens renderizadas ou de respostas pessoais. O GitHub Pages não sincroniza as respostas; use os botões de exportar e importar quando necessário.
+O workflow `.github/workflows/pages.yml` compila a branch `main` e publica no [GitHub Pages](https://arthur-lzrs.github.io/estudoingles/). O Pages não sincroniza respostas entre dispositivos; use os botões de exportar e importar.

@@ -1,144 +1,148 @@
 import './style.css';
-import { lessons } from './content.js';
+import { pages } from './content.js';
 
-const STORAGE_KEY = 'stiebler-study-v1';
+const KEY = 'stiebler-faithful-v1';
 const app = document.querySelector('#app');
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
-let saved;
-try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch { saved = {}; }
-let state = { lesson: saved.lesson || lessons[0].id, answers: saved.answers || {} };
-if (!lessons.some(lesson => lesson.id === state.lesson)) state.lesson = lessons[0].id;
-// Keep answers made with the first Portuguese version of this prototype.
-const previousMeanings = {
-  'uma carreira que combina com seus objetivos de vida': 'a career that feels right for your aims in life',
-  'sentir inveja de algo que outra pessoa tem': 'unhappy because someone has something you want',
-  'pessoa proprietária da casa onde mora': 'a person who owns a house or flat',
-  'local que oferece refeições gratuitas a quem precisa': 'a place that serves free food to people in need',
-  'pessoa que presencia um acontecimento': 'a person who sees an event happen',
-  'em chamas': 'on fire',
-  'pessoa que trabalha sem receber pagamento': 'a person who works without being paid',
-};
-const previousPriorities = ['Bom salário', 'Respeito das outras pessoas', 'Segurança no emprego', 'Pouco estresse', 'Boa formação', 'Satisfação em ajudar pessoas', 'Desafio mental ou físico'];
-const newPriorities = lessons.find(lesson => lesson.id === 'trabalho').activities.find(activity => activity.id === 'p12-rank').items;
-function migrateAnswers(answers) {
-  if (answers['p9-match']) answers['p9-match'] = Object.fromEntries(Object.entries(answers['p9-match']).map(([word, meaning]) => [word, previousMeanings[meaning] || meaning]));
-  if (Array.isArray(answers['p12-rank'])) answers['p12-rank'] = answers['p12-rank'].map(item => newPriorities[previousPriorities.indexOf(item)] || item);
-  return answers;
-}
-migrateAnswers(state.answers);
+const imageUrl = name => `${import.meta.env.BASE_URL}images/${name}`;
+let stored;
+try { stored = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { stored = {}; }
+const state = { page: pages.some(page => page.page === stored.page) ? stored.page : 8, answers: stored.answers || {} };
+let markTool = 'repeat';
 
-function persist() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(state));
   const status = document.querySelector('#save-status');
   if (status) status.textContent = 'Saved in this browser';
 }
 
-function answerFor(id) { return state.answers[id]; }
-function isComplete(activity) {
-  const answer = answerFor(activity.id);
-  if (activity.type === 'match') return answer && Object.keys(answer).length === activity.pairs.length;
-  if (activity.type === 'cloze') return Array.isArray(answer) && answer.every(value => String(value || '').trim());
-  if (activity.type === 'rank') return Array.isArray(answer) && answer.length === activity.items.length;
-  return typeof answer === 'number' || Boolean(String(answer || '').trim());
+const exerciseId = (page, block) => `p${page}-ex${block.number}`;
+const answer = id => state.answers[id];
+function completed(page, block) {
+  if (block.type !== 'exercise') return false;
+  const value = answer(exerciseId(page, block));
+  if (block.mode === 'choice') return Boolean(value);
+  if (block.mode === 'matching') return value && block.sentences.every(item => value[item.label]);
+  if (block.mode === 'word-mark') return value && block.questions.every(item => Object.keys(value).some(key => key.startsWith(`${item.label}:`)));
+  if (block.mode === 'paired-choice' || block.mode === 'cloze') return value && block.questions.every(item => String(value[item.label] || '').trim());
+  if (block.mode === 'rank') return Array.isArray(value) && value.length === block.items.length;
+  if (block.questions) return value && block.questions.every(item => String(value[item.label] || '').trim());
+  return Boolean(String(value || '').trim());
 }
 
-function feature(lesson) {
-  if (lesson.feature === 'story') return `<div class="feature story"><span class="feature-label">THE PERSON BEHIND THE TALK</span><h2>Mark Bezos</h2><p>After many years in advertising, Mark began working for Robin Hood, a charity fighting poverty in New York City. He is also a volunteer firefighter in Westchester County.</p><p>The courage and generosity he sees around him inspire his message: even small acts of kindness matter.</p><div class="feature-bottom"><span>ADVERTISING</span><b>→</b><span>CHARITY WORK</span><b>+</b><span>VOLUNTEER FIREFIGHTING</span></div></div>`;
-  if (lesson.feature === 'words') return `<div class="feature words"><span class="feature-label">LISTENING TIP</span><h2>Listen for repetition.</h2><p>Natural speech moves quickly and includes unfamiliar words. Listen for words the speaker stresses or repeats. They can help you understand the main message.</p><div class="sound-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>`;
-  if (lesson.feature === 'timeline') return `<div class="feature timeline"><span class="feature-label">THE STORY AT A GLANCE</span><div class="timeline-points"><div><strong>01</strong><span>A fire call</span></div><div><strong>02</strong><span>Two volunteers arrive</span></div><div><strong>03</strong><span>An unexpected task</span></div><div><strong>04</strong><span>A lesson about helping</span></div></div><p>Watch the talk in class to fill in the details.</p></div>`;
-  if (lesson.feature === 'quote') return `<div class="feature quote"><span class="feature-label">THE MAIN MESSAGE</span><blockquote>Don’t wait.</blockquote><p>You can make a difference now, even if your contribution seems small.</p><div class="tip">PRESENTATION TIP <span>Use your own words · talk about what you know · let your personality show</span></div></div>`;
-  return `<div class="feature career"><span class="feature-label">CAREER PROFILE</span><h2>Occupational therapist</h2><p>Occupational therapists help people with injuries or disabilities recover and manage everyday activities. They work in patients’ homes, clinics and hospitals.</p><div class="stat-grid"><div><strong>35,902</strong><span>occupational therapists in the UK in 2015</span></div><div><strong>3 years</strong><span>of training</span></div><div><strong>50%</strong><span>of their time, on average, in patients’ homes</span></div><div><strong>£21,388–£40,000</strong><span>salary range in the source material</span></div></div></div>`;
+function highlighted(text, bold) {
+  if (!bold) return esc(text);
+  const at = text.indexOf(bold);
+  if (at === -1) return esc(text);
+  return `${esc(text.slice(0, at))}<strong>${esc(bold)}</strong>${esc(text.slice(at + bold.length))}`;
 }
 
-function renderActivity(activity) {
-  let body = '';
-  const answer = answerFor(activity.id);
-  if (activity.type === 'choice') {
-    body = `<div class="choices">${activity.options.map((option, index) => `<button class="choice ${answer === index ? 'selected' : ''}" data-action="choose" data-id="${activity.id}" data-index="${index}" aria-pressed="${answer === index}"><span class="choice-index">${String.fromCharCode(65 + index)}</span>${esc(option)}</button>`).join('')}</div>${typeof answer === 'number' ? `<p class="feedback ${answer === activity.answer ? 'right' : 'try'}">${answer === activity.answer ? '✓ Correct. Well done.' : 'Not quite. Review the lesson or check with your teacher.'}</p>` : ''}`;
-  } else if (activity.type === 'text') {
-    body = `<label class="sr-only" for="answer-${activity.id}">Your answer to ${esc(activity.title)}</label><textarea id="answer-${activity.id}" data-id="${activity.id}" data-kind="text" placeholder="Write your answer here…">${esc(answer || '')}</textarea>${activity.hint ? `<p class="hint">${esc(activity.hint)}</p>` : ''}`;
-  } else if (activity.type === 'match') {
-    const definitions = [...activity.pairs.map(pair => pair[1])].sort((a, b) => a.localeCompare(b, 'en'));
-    body = `<div class="match-grid">${activity.pairs.map(([word, definition], index) => `<div class="match-row"><strong>${esc(word)}</strong><label class="sr-only" for="match-${index}">Meaning of ${esc(word)}</label><select id="match-${index}" data-id="${activity.id}" data-kind="match" data-word="${esc(word)}"><option value="">Choose a meaning</option>${definitions.map(item => `<option value="${esc(item)}" ${answer?.[word] === item ? 'selected' : ''}>${esc(item)}</option>`).join('')}</select>${answer?.[word] ? `<span class="match-result ${answer[word] === definition ? 'right' : 'try'}">${answer[word] === definition ? '✓' : '↻'}</span>` : ''}</div>`).join('')}</div><p class="hint">The symbol on the right shows whether your match is correct.</p>`;
-  } else if (activity.type === 'cloze') {
-    body = `<div class="cloze-list">${activity.lines.map((line, index) => `<label><span>${esc(line)}</span><input type="text" data-id="${activity.id}" data-kind="cloze" data-index="${index}" value="${esc(answer?.[index] || '')}" placeholder="Word ${index + 1}" autocomplete="off"></label>`).join('')}</div><p class="hint">Check your answers against the video and with your teacher.</p>`;
-  } else if (activity.type === 'rank') {
-    const items = Array.isArray(answer) ? answer : activity.items;
-    body = `<ol class="rank-list">${items.map((item, index) => `<li draggable="true" data-rank-index="${index}"><span class="rank-number">${index + 1}</span><span>${esc(item)}</span><span class="rank-actions"><button data-action="rank-up" data-id="${activity.id}" data-index="${index}" aria-label="Move ${esc(item)} up" ${index === 0 ? 'disabled' : ''}>↑</button><button data-action="rank-down" data-id="${activity.id}" data-index="${index}" aria-label="Move ${esc(item)} down" ${index === items.length - 1 ? 'disabled' : ''}>↓</button></span></li>`).join('')}</ol>`;
+function numberedList(items, style = 'source-list') {
+  return `<ol class="${style}">${items.map(item => `<li><span class="source-label">${esc(item.label)}</span><span>${highlighted(item.text, item.bold)}</span></li>`).join('')}</ol>`;
+}
+
+function textResponse(id, label, value = '') {
+  return `<label class="response-label" for="${esc(id)}">${esc(label)}</label><textarea id="${esc(id)}" data-answer="${esc(id)}" placeholder="Write here…">${esc(value)}</textarea>`;
+}
+
+function renderExercise(page, block) {
+  const id = exerciseId(page, block);
+  const current = answer(id);
+  let interaction = '';
+  if (block.mode === 'choice') {
+    interaction = `<div class="choice-list">${block.options.map(option => `<button data-action="choice" data-id="${id}" data-value="${esc(option.label)}" class="choice ${current === option.label ? 'selected' : ''}" aria-pressed="${current === option.label}"><span>${esc(option.label)}</span>${esc(option.text)}</button>`).join('')}</div>`;
+  } else if (block.mode === 'matching') {
+    interaction = `<div class="source-subhead">Sentences</div>${numberedList(block.sentences)}<div class="source-subhead">Definitions</div>${numberedList(block.definitions)}<div class="answer-group"><div class="response-label">Your matches</div><div class="matching-grid">${block.sentences.map(item => `<label><strong>${esc(item.bold)}</strong><select data-match="${id}" data-key="${esc(item.label)}"><option value="">Choose a letter</option>${block.definitions.map(def => `<option value="${esc(def.label)}" ${current?.[item.label] === def.label ? 'selected' : ''}>${esc(def.label)} · ${esc(def.text)}</option>`).join('')}</select></label>`).join('')}</div></div>`;
+  } else if (block.mode === 'paired-choice') {
+    interaction = `<div class="question-list">${block.questions.map(item => `<div class="question"><p><span class="source-label">${esc(item.label)}</span>${esc(item.before)}<em>${esc(item.options.join(' / '))}</em>${esc(item.after)}</p><div class="pair-options">${item.options.map((option, index) => `<button data-action="pair" data-id="${id}" data-key="${item.label}" data-value="${index}" class="mini-choice ${current?.[item.label] === String(index) ? 'selected' : ''}" aria-pressed="${current?.[item.label] === String(index)}">${esc(option)}</button>`).join('')}</div></div>`).join('')}</div>`;
+  } else if (block.mode === 'word-mark') {
+    interaction = `<div class="mark-toolbar"><button data-action="mark-tool" data-value="repeat" data-id="${id}" class="${markTool === 'repeat' ? 'active' : ''}" aria-pressed="${markTool === 'repeat'}">Underline repeated words</button><button data-action="mark-tool" data-value="stress" data-id="${id}" class="${markTool === 'stress' ? 'active' : ''}" aria-pressed="${markTool === 'stress'}">Circle stressed words</button></div><div class="mark-sentences">${block.questions.map(item => `<div class="mark-sentence"><span class="source-label">${esc(item.label)}</span><span>${item.text.split(/(\s+)/).map((token, index) => /^\s+$/.test(token) ? esc(token) : `<button data-action="mark-word" data-id="${id}" data-key="${item.label}:${index}" class="mark-word ${(current?.[`${item.label}:${index}`] || []).join(' ')}" aria-label="Mark ${esc(token)}">${esc(token)}</button>`).join('')}</span></div>`).join('')}</div>`;
+  } else if (block.mode === 'cloze') {
+    interaction = `<div class="question-list">${block.questions.map(item => {
+      const [before, after] = item.text.split('________');
+      return `<label class="cloze-row"><span class="source-label">${esc(item.label)}</span><span>${esc(before)}<input data-cloze="${id}" data-key="${item.label}" type="text" value="${esc(current?.[item.label] || '')}" aria-label="Exercise ${esc(block.number)}, sentence ${esc(item.label)}" autocomplete="off">${esc(after)}</span></label>`;
+    }).join('')}</div>`;
+  } else if (block.mode === 'rank') {
+    const order = Array.isArray(current) ? current : block.items.map(item => item.label);
+    interaction = `<div class="answer-group"><div class="response-label">Your order</div><ol class="rank-list">${order.map((letter, index) => { const item = block.items.find(part => part.label === letter); return `<li draggable="true" data-rank-index="${index}"><span class="rank-index">${index + 1}</span><span><b>${esc(letter)}</b> ${esc(item?.text || '')}</span><span class="rank-controls"><button data-action="up" data-id="${id}" data-index="${index}" aria-label="Move ${esc(letter)} up" ${index === 0 ? 'disabled' : ''}>↑</button><button data-action="down" data-id="${id}" data-index="${index}" aria-label="Move ${esc(letter)} down" ${index === order.length - 1 ? 'disabled' : ''}>↓</button></span></li>`; }).join('')}</ol></div>`;
+  } else if (block.questions) {
+    interaction = `<div class="question-list">${block.questions.map(item => `<div class="question"><p><span class="source-label">${esc(item.label)}</span>${esc(item.text)}</p>${textResponse(`${id}-${item.label}`, 'Your answer', current?.[item.label] || '')}</div>`).join('')}</div>`;
+  } else {
+    interaction = textResponse(id, 'Your answer', current || '');
   }
-  return `<article class="activity" id="${activity.id}"><div class="activity-top"><span class="activity-number">${activity.number}</span><span class="activity-tag">${esc(activity.tag)}</span><span class="completion ${isComplete(activity) ? 'done' : ''}">${isComplete(activity) ? '✓ Done' : 'To do'}</span></div><h3>${esc(activity.title)}</h3><p class="prompt">${esc(activity.prompt)}</p>${body}</article>`;
+  const grammar = block.grammar ? `<div class="source-box"><h4>${esc(block.grammar.heading)}</h4>${block.grammar.sentences.map((sentence, index) => `<p><em>${highlighted(sentence, block.grammar.bold?.[index])}</em></p>`).join('')}</div>` : '';
+  const support = block.support ? `<div class="source-box comment"><h4>${esc(block.support.heading)}</h4><p>${esc(block.support.text)}</p><small>${esc(block.support.note)}</small></div>` : '';
+  return `<article class="activity" id="${id}"><div class="activity-top"><span class="activity-number">${esc(block.number)}</span>${block.media ? `<span class="media-tag">◧ ${esc(block.media)}</span>` : ''}<span class="completion ${completed(page, block) ? 'done' : ''}">${completed(page, block) ? '✓ Answered' : 'To do'}</span></div><p class="instruction">${esc(block.instruction)}</p>${block.quote ? `<blockquote>${esc(block.quote)}</blockquote>` : ''}${grammar}${interaction}${support}${block.note ? `<p class="source-note">${esc(block.note)}</p>` : ''}</article>`;
+}
+
+function renderBlock(page, block) {
+  if (block.type === 'heading') return `<h2 class="book-heading">${esc(block.text)}${block.subtitle ? ` <span>${esc(block.subtitle)}</span>` : ''}</h2>`;
+  if (block.type === 'image') return `<figure class="source-image ${esc(block.presentation || '')}"><button data-action="image" data-src="${esc(block.src)}" aria-label="Enlarge original image"><img src="${imageUrl(block.src)}" alt="${esc(block.alt)}" loading="lazy"></button>${block.caption ? `<figcaption>${esc(block.caption)}</figcaption>` : ''}${block.transcript ? `<details><summary>Read the infographic text</summary>${block.transcript.map(line => `<p>${esc(line)}</p>`).join('')}</details>` : ''}</figure>`;
+  if (block.type === 'reading') return `<section class="reading"><h2 class="book-heading">${esc(block.heading)}</h2><div class="reading-body"><div>${block.paragraphs.map(text => `<p>${esc(text)}</p>`).join('')}</div><img src="${imageUrl(block.image)}" alt="Mark Bezos in firefighter clothing" loading="lazy"></div></section>`;
+  if (block.type === 'box') return `<aside class="source-box tips">${block.heading ? `<h3>${esc(block.heading)}</h3>` : ''}${block.paragraphs.map(text => `<p>${esc(text)}</p>`).join('')}${block.bullets ? `<ul>${block.bullets.map(text => `<li>${esc(text)}</li>`).join('')}</ul>` : ''}${block.numbered ? `<ol>${block.numbered.map(text => `<li>${esc(text)}</li>`).join('')}</ol>` : ''}</aside>`;
+  if (block.type === 'exercise') return renderExercise(page, block);
+  return '';
 }
 
 function render() {
-  const lesson = lessons.find(item => item.id === state.lesson);
-  const lessonIndex = lessons.indexOf(lesson);
-  const all = lessons.flatMap(item => item.activities);
-  const completed = all.filter(isComplete).length;
-  app.innerHTML = `<div class="shell"><aside class="sidebar"><a class="brand" href="#home" aria-label="Stiebler, home"><span class="brand-glyph">S<span>.</span></span><span><strong>STIEBLER</strong><small>English Studio</small></span></a><div class="side-section"><span class="side-label">YOUR COURSE</span><h2>Working life<span class="title-dot">.</span></h2><p>Unit 01 · digital study preview</p></div><div class="progress-card"><div><span>Your progress</span><strong>${completed}/${all.length}</strong></div><div class="progress-track"><span style="width:${Math.round(completed / all.length * 100)}%"></span></div><small>Activities answered</small></div><nav class="lesson-nav" aria-label="Digital lessons"><span class="side-label">LESSONS</span>${lessons.map((item, index) => `<button data-action="lesson" data-id="${item.id}" class="lesson-link ${item.id === lesson.id ? 'active' : ''}" ${item.id === lesson.id ? 'aria-current="page"' : ''}><span class="nav-count">${String(index + 1).padStart(2, '0')}</span><span><strong>${esc(item.title)}</strong><small>Page ${item.page} · ${item.activities.filter(isComplete).length}/${item.activities.length} answered</small></span></button>`).join('')}</nav><div class="side-footer"><button data-action="export" class="side-control">↓ Export answers</button><button data-action="import" class="side-control">↑ Import answers</button><input id="import-file" type="file" accept="application/json,.json" hidden><small>Your answers stay in this browser. Export a backup to use them on another device.</small></div></aside><main class="main"><header class="topbar"><button class="mobile-menu" data-action="menu" aria-label="Open lessons">☰</button><span>STIEBLER <b>/</b> UNIT 01</span><span id="save-status">Saved in this browser</span></header><div class="lesson-wrap"><div class="lesson-heading"><div><span class="eyebrow">${esc(lesson.chapter)} <b>•</b> PAGE ${lesson.page}</span><h1>${esc(lesson.title)}<span>.</span></h1><p>${esc(lesson.intro)}</p></div><span class="duration">◷ ${esc(lesson.duration)}</span></div>${feature(lesson)}<div class="section-head"><div><span class="eyebrow">PRACTISE</span><h2>Activities on this page</h2></div><span>${lesson.activities.filter(isComplete).length} of ${lesson.activities.length} answered</span></div><div class="activities">${lesson.activities.map(renderActivity).join('')}</div><div class="lesson-bottom"><button data-action="prev" ${lessonIndex === 0 ? 'disabled' : ''}>← Previous page</button><button data-action="next" ${lessonIndex === lessons.length - 1 ? 'disabled' : ''}>Next page →</button></div><footer>Independent study adaptation of pages 8–12 of <em>Keynote Intermediate Student’s Book</em>. This site is not affiliated with the publisher. Scanned pages are not published here.</footer></div></main></div>`;
-  document.title = `${lesson.title} · Stiebler English Studio`;
+  const currentPage = pages.find(page => page.page === state.page);
+  const index = pages.indexOf(currentPage);
+  const exercises = pages.flatMap(page => page.blocks.filter(block => block.type === 'exercise').map(block => [page.page, block]));
+  const count = exercises.filter(([page, block]) => completed(page, block)).length;
+  app.innerHTML = `<div class="shell"><aside class="sidebar"><div class="brand"><span class="brand-glyph">S<span>.</span></span><span><strong>STIEBLER</strong><small>English Studio</small></span></div><div class="side-section"><span class="side-label">UNIT 1</span><h2>Working life</h2><p>Faithful digital edition · pages 8–12</p></div><div class="progress-card"><div><span>Your progress</span><strong>${count}/${exercises.length}</strong></div><div class="progress-track"><span style="width:${Math.round(count / exercises.length * 100)}%"></span></div><small>Exercises answered</small></div><nav class="lesson-nav" aria-label="Book pages"><span class="side-label">PAGES</span>${pages.map(page => `<button data-action="page" data-page="${page.page}" class="lesson-link ${page.page === state.page ? 'active' : ''}" ${page.page === state.page ? 'aria-current="page"' : ''}><span class="nav-count">${page.page}</span><span><strong>${esc(page.title)}</strong><small>${page.blocks.filter(block => block.type === 'exercise' && completed(page.page, block)).length}/${page.blocks.filter(block => block.type === 'exercise').length} answered</small></span></button>`).join('')}</nav><div class="side-footer"><button data-action="export" class="side-control">↓ Export answers</button><button data-action="import" class="side-control">↑ Import answers</button><input id="import-file" type="file" accept="application/json,.json" hidden><small>Your answers stay in this browser. Export a backup to use them on another device.</small></div></aside><main class="main"><header class="topbar"><button class="mobile-menu" data-action="menu" aria-label="Open pages">☰</button><span>STIEBLER <b>/</b> UNIT 1</span><span id="save-status">Saved in this browser</span></header><div class="lesson-wrap"><div class="lesson-heading"><div><span class="eyebrow">STIEBLER / UNIT 1</span><h1>Page ${currentPage.page}</h1></div></div><div class="book-content">${currentPage.blocks.map(block => renderBlock(currentPage.page, block)).join('')}</div><div class="lesson-bottom"><button data-action="previous" ${index === 0 ? 'disabled' : ''}>← Previous page</button><button data-action="next" ${index === pages.length - 1 ? 'disabled' : ''}>Next page →</button></div><footer>Text follows the scanned source. Layout and response controls have been adapted for study. Original images are cropped from the scanned copy.</footer></div></main></div><dialog id="image-dialog"><button data-action="close-image" class="dialog-close" aria-label="Close image">×</button><img alt="Enlarged original image"></dialog>`;
+  document.title = `Page ${currentPage.page} · ${currentPage.title} · Stiebler`;
 }
 
-function updateAnswer(id, value) {
-  state.answers[id] = value;
-  persist();
-}
-function moveRank(id, from, to) {
-  const activity = lessons.flatMap(item => item.activities).find(item => item.id === id);
-  const items = [...(answerFor(id) || activity.items)];
+function setAnswer(id, value) { state.answers[id] = value; save(); }
+function setPart(id, key, value) { setAnswer(id, { ...(answer(id) || {}), [key]: value }); }
+function move(id, from, to) {
+  const items = [...(answer(id) || pages.find(page => page.page === 12).blocks.find(block => block.mode === 'rank').items.map(item => item.label))];
   if (to < 0 || to >= items.length) return;
   items.splice(to, 0, items.splice(from, 1)[0]);
-  updateAnswer(id, items);
-  render();
-  document.querySelector(`#${id}`)?.scrollIntoView({ block: 'center' });
+  setAnswer(id, items); render(); document.getElementById(id)?.scrollIntoView({ block: 'center' });
 }
+
 app.addEventListener('click', event => {
   const button = event.target.closest('[data-action]');
   if (!button) return;
   const { action, id } = button.dataset;
-  if (action === 'lesson' || action === 'prev' || action === 'next') {
-    const current = lessons.findIndex(item => item.id === state.lesson);
-    state.lesson = action === 'lesson' ? id : lessons[current + (action === 'next' ? 1 : -1)].id;
-    persist(); render(); window.scrollTo(0, 0);
-  } else if (action === 'choose') {
-    updateAnswer(id, Number(button.dataset.index)); render();
-    document.querySelector(`#${id}`)?.scrollIntoView({ block: 'center' });
-  } else if (action === 'rank-up' || action === 'rank-down') {
-    const from = Number(button.dataset.index); moveRank(id, from, from + (action === 'rank-up' ? -1 : 1));
-  } else if (action === 'menu') {
-    document.querySelector('.sidebar')?.classList.toggle('open');
-  } else if (action === 'export') {
-    const blob = new Blob([JSON.stringify({ version: 1, ...state }, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob); const link = document.createElement('a');
-    link.href = url; link.download = 'stiebler-answers.json'; link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  } else if (action === 'import') document.querySelector('#import-file').click();
+  if (action === 'page' || action === 'previous' || action === 'next') {
+    const index = pages.findIndex(page => page.page === state.page);
+    state.page = action === 'page' ? Number(button.dataset.page) : pages[index + (action === 'next' ? 1 : -1)].page;
+    save(); render(); window.scrollTo(0, 0);
+  } else if (action === 'menu') document.querySelector('.sidebar').classList.toggle('open');
+  else if (action === 'choice') { setAnswer(id, button.dataset.value); render(); document.getElementById(id)?.scrollIntoView({ block: 'center' }); }
+  else if (action === 'pair') { setPart(id, button.dataset.key, button.dataset.value); render(); document.getElementById(id)?.scrollIntoView({ block: 'center' }); }
+  else if (action === 'mark-tool') { markTool = button.dataset.value; render(); document.getElementById(id)?.scrollIntoView({ block: 'center' }); }
+  else if (action === 'mark-word') { const key = button.dataset.key; const marks = new Set(answer(id)?.[key] || []); if (marks.has(markTool)) marks.delete(markTool); else marks.add(markTool); const next = { ...(answer(id) || {}) }; if (marks.size) next[key] = [...marks]; else delete next[key]; setAnswer(id, next); render(); document.getElementById(id)?.scrollIntoView({ block: 'center' }); }
+  else if (action === 'up' || action === 'down') { const from = Number(button.dataset.index); move(id, from, from + (action === 'up' ? -1 : 1)); }
+  else if (action === 'image') { const dialog = document.querySelector('#image-dialog'); dialog.querySelector('img').src = imageUrl(button.dataset.src); dialog.showModal(); }
+  else if (action === 'close-image') document.querySelector('#image-dialog').close();
+  else if (action === 'export') { const blob = new Blob([JSON.stringify({ version: 1, ...state }, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = 'stiebler-book-answers.json'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
+  else if (action === 'import') document.querySelector('#import-file').click();
 });
+
 app.addEventListener('input', event => {
-  const { id, kind, index } = event.target.dataset;
-  if (kind === 'text') updateAnswer(id, event.target.value);
-  if (kind === 'cloze') {
-    const activity = lessons.flatMap(item => item.activities).find(item => item.id === id);
-    const words = [...(answerFor(id) || Array(activity.lines.length).fill(''))];
-    words[Number(index)] = event.target.value; updateAnswer(id, words);
+  const element = event.target;
+  if (element.dataset.answer) {
+    const [id, part] = element.dataset.answer.match(/^(p\d+-ex\w+)(?:-(.+))?$/)?.slice(1) || [];
+    if (part) setPart(id, part, element.value); else setAnswer(id, element.value);
   }
+  if (element.dataset.cloze) setPart(element.dataset.cloze, element.dataset.key, element.value);
 });
 app.addEventListener('change', async event => {
-  if (event.target.dataset.kind === 'match') {
-    const { id, word } = event.target.dataset;
-    updateAnswer(id, { ...(answerFor(id) || {}), [word]: event.target.value });
-    render(); document.querySelector(`#${id}`)?.scrollIntoView({ block: 'center' });
-  }
-  if (event.target.id === 'import-file') {
+  const element = event.target;
+  if (element.dataset.match) setPart(element.dataset.match, element.dataset.key, element.value);
+  if (element.id === 'import-file' && element.files?.[0]) {
     try {
-      const data = JSON.parse(await event.target.files[0].text());
-      if (data.version !== 1 || !data.answers || typeof data.answers !== 'object') throw new Error('Invalid backup');
-      state = { lesson: lessons.some(item => item.id === data.lesson) ? data.lesson : lessons[0].id, answers: migrateAnswers(data.answers) };
-      persist(); render(); alert('Answers imported.');
+      const file = JSON.parse(await element.files[0].text());
+      if (file.version !== 1 || !pages.some(page => page.page === file.page) || !file.answers || typeof file.answers !== 'object') throw new Error('Invalid backup');
+      state.page = file.page; state.answers = file.answers; save(); render(); alert('Answers imported.');
     } catch { alert('This answer file could not be imported.'); }
   }
 });
-let dragIndex = null;
-app.addEventListener('dragstart', event => { const row = event.target.closest('[data-rank-index]'); if (row) dragIndex = Number(row.dataset.rankIndex); });
+let dragged = null;
+app.addEventListener('dragstart', event => { const item = event.target.closest('[data-rank-index]'); if (item) dragged = Number(item.dataset.rankIndex); });
 app.addEventListener('dragover', event => { if (event.target.closest('[data-rank-index]')) event.preventDefault(); });
-app.addEventListener('drop', event => { const row = event.target.closest('[data-rank-index]'); if (row && dragIndex !== null) { event.preventDefault(); moveRank('p12-rank', dragIndex, Number(row.dataset.rankIndex)); dragIndex = null; } });
+app.addEventListener('drop', event => { const item = event.target.closest('[data-rank-index]'); if (item && dragged !== null) { event.preventDefault(); move('p12-ex1', dragged, Number(item.dataset.rankIndex)); dragged = null; } });
 render();
