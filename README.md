@@ -4,6 +4,8 @@ Protótipo de plataforma de estudo digital, inspirado nas **páginas impressas 8
 
 O conteúdo foi revisado visualmente no escaneamento e reescrito para uma experiência digital. A plataforma não mostra o PDF, não faz OCR no navegador e não publica fotografias ou páginas da editora. O escaneamento original permanece apenas no dispositivo local.
 
+Toda a interface de estudo, incluindo instruções, definições, alternativas e mensagens de feedback, está em inglês.
+
 ## O que funciona
 
 - Cinco lições e 28 atividades: múltipla escolha, associação de palavras, lacunas, ordenação e escrita livre.
